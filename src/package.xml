@@ -4,7 +4,7 @@
 
     <clientModule
         name="CustomizedDateRangePicker"
-        version="1.0.4"
+        version="1.1.0"
         xmlns="http://www.mendix.com/clientModule/1.0/">
 
         <widgetFiles>
