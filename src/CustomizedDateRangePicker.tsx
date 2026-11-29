@@ -150,6 +150,13 @@ export function CustomizedDateRangePicker(
 
     const rangeMode = Boolean(dateRange);
 
+    /*
+     * Validation feedback set in a microflow/nanoflow ("Validation feedback"
+     * activity) arrives through each attribute's `validation`.
+     * - Date range off: feedback on the Start date attribute is shown.
+     * - Date range on: feedback on either the Start or End date attribute is shown.
+     * Mendix clears the feedback automatically when the attribute value changes.
+     */
     const startValidation = startDate.validation;
     const endValidation = rangeMode ? endDate?.validation : undefined;
 
@@ -756,7 +763,17 @@ export function CustomizedDateRangePicker(
     const shouldShowPicker = inline || open;
 
     return (
-        <div className="cdp-root" ref={rootRef}>
+        <div
+            className={[
+                "cdp-root",
+                props.class,
+                hasValidationError ? "has-error" : ""
+            ]
+                .filter(Boolean)
+                .join(" ")}
+            style={props.style}
+            ref={rootRef}
+        >
             {showLabel && (
                 <label className="cdp-label">
                     {labelCaption}
@@ -809,15 +826,21 @@ export function CustomizedDateRangePicker(
                 </div>
             )}
 
-            {/* Mendix validation feedback */}
+            {/* Mendix validation feedback (default Mendix/Atlas markup) */}
             {startValidation && (
-                <div className="cdp-validation-message" role="alert">
+                <div
+                    className="alert alert-danger mx-validation-message cdp-validation-message"
+                    role="alert"
+                >
                     {startValidation}
                 </div>
             )}
 
-            {endValidation && (
-                <div className="cdp-validation-message" role="alert">
+            {endValidation && endValidation !== startValidation && (
+                <div
+                    className="alert alert-danger mx-validation-message cdp-validation-message"
+                    role="alert"
+                >
                     {endValidation}
                 </div>
             )}
@@ -839,11 +862,14 @@ export function CustomizedDateRangePicker(
                             {/* START DATE AND TIME */}
                             <button
                                 type="button"
-                                className={
+                                className={[
                                     activeTarget === "start"
                                         ? "cdp-target-active"
-                                        : ""
-                                }
+                                        : "",
+                                    startValidation ? "cdp-target-invalid" : ""
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
                                 aria-pressed={activeTarget === "start"}
                                 onClick={() => {
                                     setActiveTarget("start");
@@ -877,11 +903,14 @@ export function CustomizedDateRangePicker(
                             {/* END DATE AND TIME */}
                             <button
                                 type="button"
-                                className={
+                                className={[
                                     activeTarget === "end"
                                         ? "cdp-target-active"
-                                        : ""
-                                }
+                                        : "",
+                                    endValidation ? "cdp-target-invalid" : ""
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
                                 aria-pressed={activeTarget === "end"}
                                 disabled={
                                     !endDate ||
