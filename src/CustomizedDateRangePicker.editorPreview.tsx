@@ -7,7 +7,12 @@ export function preview(props: CustomizedDateRangePickerPreviewProps): ReactElem
 
     return (
         <div className="cdp-root">
-            {props.showLabel && <label className="cdp-label">{label}</label>}
+            {props.showLabel && (
+                <label className="cdp-label">
+                    {label}
+                    {props.showAsterisk && <span className="cdp-required"> *</span>}
+                </label>
+            )}
 
             <div className="cdp-input-row">
                 <div className="cdp-input">

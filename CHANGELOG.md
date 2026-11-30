@@ -2,6 +2,30 @@
 
 All notable changes to the Customized Date Range Picker widget are documented in this file.
 
+## [1.2.1] - 2026-11-30
+
+### Changed
+- While a date range is being selected, calendar days show the hand (pointer) cursor instead of the crosshair (+) cursor.
+
+## [1.2.0] - 2026-11-30
+
+### Added
+- **Show asterisk** property (General tab, default off). When on, a red asterisk (*) appears after the label. It is also shown in the Studio Pro design preview.
+- **Range selection by dragging** (Date range on): press on the first day and drag to the last day, then release. A live preview highlights the range while dragging.
+  - Clicking also works: click the first day, then the last day.
+  - Days can be picked in either order; the earlier day always becomes the start date.
+  - Keyboard: press Enter or Space on the first day, then on the last day.
+
+### Changed
+- The asterisk is no longer shown automatically when Date range is on. It now follows the **Show asterisk** property only.
+- The **Start date / End date** selector cards above the calendar are removed. The range is picked directly on the calendar.
+- **Date and time** or **Time** with Date range on: the picker shows **Start time** and **End time** lists side by side, instead of switching between them. The popup stays open after the dates are picked so times can be chosen.
+- On narrow screens the time lists move below the calendar instead of squeezing it.
+
+### Removed
+- The **Required** property. It only controlled the asterisk; use **Show asterisk** instead. After importing this version, run **Update all widgets** in Studio Pro and turn on **Show asterisk** where you had **Required** on.
+- The **Start date label** and **End date label** properties are no longer shown in the picker (the selector cards are gone). They remain in the widget settings, so existing pages are unaffected.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

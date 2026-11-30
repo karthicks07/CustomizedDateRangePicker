@@ -77,9 +77,9 @@
                 <description>Allow the user to change the selected dates.</description>
             </property>
 
-            <property key="required" type="boolean" defaultValue="false">
-                <caption>Required</caption>
-                <description>Require a start date. In range mode, both dates are required for a complete range.</description>
+            <property key="showAsterisk" type="boolean" defaultValue="false">
+                <caption>Show asterisk</caption>
+                <description>Show a red asterisk (*) after the label to mark the field as mandatory. Validation itself is done in your microflow with the Validation feedback activity.</description>
             </property>
 
             <property key="timeInterval" type="integer" defaultValue="15">

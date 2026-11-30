@@ -25,7 +25,7 @@ export interface CustomizedDateRangePickerContainerProps {
     clearable: boolean;
     inline: boolean;
     editable: boolean;
-    required: boolean;
+    showAsterisk: boolean;
     timeInterval: number;
     timeFormat: TimeFormatEnum;
     showWeekNumbers: boolean;
@@ -63,7 +63,7 @@ export interface CustomizedDateRangePickerPreviewProps {
     clearable: boolean;
     inline: boolean;
     editable: boolean;
-    required: boolean;
+    showAsterisk: boolean;
     timeInterval: number | null;
     timeFormat: TimeFormatEnum;
     showWeekNumbers: boolean;

@@ -1,4 +1,4 @@
-import { ReactElement, useEffect, useRef, useState } from "react";
+import { MouseEvent as ReactMouseEvent, ReactElement, useEffect, useRef, useState } from "react";
 import { ActionValue, DynamicValue, EditableValue } from "mendix";
 import { CustomizedDateRangePickerContainerProps } from "../typings/CustomizedDateRangePickerProps";
 import "./ui/CustomizedDateRangePicker.css";
@@ -122,20 +122,34 @@ export function CustomizedDateRangePicker(
         clearable,
         inline,
         editable,
-        required,
+        showAsterisk,
         timeInterval,
         timeFormat,
         showWeekNumbers,
-        startLabel,
-        endLabel,
         onEnter,
         onLeave,
         onChange
     } = props;
 
     const [open, setOpen] = useState(false);
-    const [activeTarget, setActiveTarget] = useState<"start" | "end">("start");
     const [hoveredDay, setHoveredDay] = useState<Date | undefined>(undefined);
+
+    /*
+     * Range selection state.
+     * `anchor` is the first day of a range that is still being selected
+     * (after the first click, or while dragging). It is cleared once the
+     * range is complete.
+     */
+    const [anchor, setAnchorState] = useState<Date | undefined>(undefined);
+    const anchorRef = useRef<Date | undefined>(undefined);
+    const anchorStartValueRef = useRef<Date | undefined>(undefined);
+    const draggingRef = useRef(false);
+    const pressCreatedAnchorRef = useRef(false);
+
+    const setAnchor = (day: Date | undefined): void => {
+        anchorRef.current = day;
+        setAnchorState(day);
+    };
 
     const rootRef = useRef<HTMLDivElement>(null);
 
@@ -180,6 +194,14 @@ export function CustomizedDateRangePicker(
         )
     );
 
+    const resetSelectionState = (): void => {
+        setAnchor(undefined);
+        anchorStartValueRef.current = undefined;
+        draggingRef.current = false;
+        pressCreatedAnchorRef.current = false;
+        setHoveredDay(undefined);
+    };
+
     useEffect(() => {
         if (!open || inline) {
             return;
@@ -191,8 +213,7 @@ export function CustomizedDateRangePicker(
                 !rootRef.current.contains(event.target as Node)
             ) {
                 setOpen(false);
-                setActiveTarget("start");
-                setHoveredDay(undefined);
+                resetSelectionState();
                 onLeave?.execute();
             }
         };
@@ -202,7 +223,22 @@ export function CustomizedDateRangePicker(
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, inline, onLeave]);
+
+    // A drag released outside the day buttons ends the drag; the first day
+    // stays selected so the user can still click the last day.
+    useEffect(() => {
+        const handleMouseUp = (): void => {
+            draggingRef.current = false;
+        };
+
+        document.addEventListener("mouseup", handleMouseUp);
+
+        return () => {
+            document.removeEventListener("mouseup", handleMouseUp);
+        };
+    }, []);
 
     const commitChange = (): void => {
         onChange?.execute();
@@ -219,9 +255,7 @@ export function CustomizedDateRangePicker(
             new Date(current.getFullYear(), current.getMonth(), 1)
         );
 
-        // Always start with Start active. End is selected explicitly.
-        setActiveTarget("start");
-        setHoveredDay(undefined);
+        resetSelectionState();
         setOpen(true);
 
         onEnter?.execute();
@@ -229,65 +263,80 @@ export function CustomizedDateRangePicker(
 
     const closePicker = (): void => {
         setOpen(false);
-        setActiveTarget("start");
-        setHoveredDay(undefined);
+        resetSelectionState();
         onLeave?.execute();
     };
 
-    const selectStart = (selected: Date): void => {
-        const next = withDate(start, selected);
+    const isOutOfBounds = (day: Date): boolean =>
+        Boolean(min && dayKeyCompare(day, min) < 0) ||
+        Boolean(max && dayKeyCompare(day, max) > 0);
+
+    // Year mode keeps the month/day of the current start value.
+    const toSelectable = (day: Date, base: Date | undefined): Date =>
+        pickerType === "Year"
+            ? new Date(
+                  day.getFullYear(),
+                  base?.getMonth() ?? 0,
+                  base?.getDate() ?? 1
+              )
+            : day;
+
+    const applyDate = (base: Date | undefined, day: Date): Date => {
+        const next = withDate(base, toSelectable(day, base));
 
         if (pickerType === "Date") {
             next.setHours(0, 0, 0, 0);
         }
 
-        // Start must never be later than End.
-        if (rangeMode && end) {
-            const isDateOnly = pickerType === "Date" || pickerType === "Year";
-            const isInvalid = isDateOnly
-                ? dayKeyCompare(next, end) > 0
-                : next.getTime() > end.getTime();
+        return next;
+    };
 
-            if (isInvalid) {
-                return;
-            }
+    /* ---------- Single date selection ---------- */
+
+    const selectSingle = (day: Date): void => {
+        if (isOutOfBounds(day)) {
+            return;
         }
 
-        startDate.setValue(next);
+        startDate.setValue(applyDate(start, day));
+        commitChange();
+        closePicker();
+    };
 
-        setActiveTarget("start");
-        setHoveredDay(undefined);
+    /* ---------- Range selection (drag or two clicks) ---------- */
+
+    const beginRange = (day: Date): void => {
+        const nextStart = applyDate(start, day);
+
+        startDate.setValue(nextStart);
+
+        if (endDate && !endDate.readOnly && end) {
+            endDate.setValue(undefined);
+        }
+
+        anchorStartValueRef.current = nextStart;
+        setAnchor(day);
+        setHoveredDay(day);
 
         commitChange();
     };
 
-    const selectEnd = (selected: Date): void => {
-        if (!rangeMode || !endDate || endDate.readOnly) {
-            return;
+    const completeRange = (first: Date, last: Date): void => {
+        const [from, to] =
+            dayKeyCompare(first, last) <= 0 ? [first, last] : [last, first];
+
+        const base = anchorStartValueRef.current ?? start;
+
+        const nextStart = applyDate(base, from);
+        const nextEnd = applyDate(base, to);
+
+        startDate.setValue(nextStart);
+
+        if (endDate && !endDate.readOnly) {
+            endDate.setValue(nextEnd);
         }
 
-        const next = withDate(end, selected);
-
-        if (pickerType === "Date") {
-            next.setHours(0, 0, 0, 0);
-        }
-
-        // End must never be earlier than Start.
-        if (start) {
-            const isDateOnly = pickerType === "Date" || pickerType === "Year";
-            const isInvalid = isDateOnly
-                ? dayKeyCompare(next, start) < 0
-                : next.getTime() < start.getTime();
-
-            if (isInvalid) {
-                return;
-            }
-        }
-
-        endDate.setValue(next);
-        setActiveTarget("end");
-        setHoveredDay(undefined);
-
+        resetSelectionState();
         commitChange();
 
         if (pickerType === "Date" || pickerType === "Year") {
@@ -295,50 +344,84 @@ export function CustomizedDateRangePicker(
         }
     };
 
-    const selectDay = (day: Date): void => {
-        if (min && dayKeyCompare(day, min) < 0) {
+    const handleDayMouseDown = (
+        day: Date,
+        event: ReactMouseEvent<HTMLButtonElement>
+    ): void => {
+        if (!rangeMode || event.button !== 0) {
             return;
         }
 
-        if (max && dayKeyCompare(day, max) > 0) {
-            return;
-        }
+        // Prevent text selection while dragging across days.
+        event.preventDefault();
 
-        if (pickerType === "Year") {
-            const selected = new Date(
-                day.getFullYear(),
-                start?.getMonth() ?? 0,
-                start?.getDate() ?? 1
-            );
+        draggingRef.current = true;
 
-            if (rangeMode && endDate && activeTarget === "end") {
-                selectEnd(selected);
-            } else {
-                selectStart(selected);
-
-                if (rangeMode && endDate) {
-                    return;
-                }
-
-                closePicker();
-            }
-
-            return;
-        }
-
-        if (rangeMode && endDate && activeTarget === "end") {
-            selectEnd(day);
+        if (anchorRef.current) {
+            pressCreatedAnchorRef.current = false;
         } else {
-            selectStart(day);
-
-            if (!rangeMode) {
-                closePicker();
-            }
+            pressCreatedAnchorRef.current = true;
+            beginRange(day);
         }
     };
 
-    const changeTime = (hours: number, minutes: number): void => {
-        const isSelectingEnd = rangeMode && activeTarget === "end";
+    const handleDayMouseEnter = (day: Date): void => {
+        if (rangeMode && anchorRef.current) {
+            setHoveredDay(day);
+        }
+    };
+
+    const handleDayMouseUp = (day: Date): void => {
+        if (!rangeMode || !draggingRef.current) {
+            return;
+        }
+
+        draggingRef.current = false;
+
+        const first = anchorRef.current;
+
+        if (!first) {
+            return;
+        }
+
+        // A plain click on the first day: wait for the second click.
+        if (pressCreatedAnchorRef.current && sameDay(first, day)) {
+            return;
+        }
+
+        completeRange(first, day);
+    };
+
+    const handleDayClick = (
+        day: Date,
+        event: ReactMouseEvent<HTMLButtonElement>
+    ): void => {
+        if (!rangeMode) {
+            selectSingle(day);
+            return;
+        }
+
+        // Mouse clicks are handled by mousedown/mouseup.
+        // detail === 0 means keyboard activation (Enter / Space).
+        if (event.detail !== 0) {
+            return;
+        }
+
+        if (anchorRef.current) {
+            completeRange(anchorRef.current, day);
+        } else {
+            beginRange(day);
+        }
+    };
+
+    /* ---------- Time selection ---------- */
+
+    const changeTime = (
+        target: "start" | "end",
+        hours: number,
+        minutes: number
+    ): void => {
+        const isSelectingEnd = rangeMode && target === "end";
 
         const current = isSelectingEnd
             ? end ?? (pickerType === "Time" ? start : undefined)
@@ -366,7 +449,11 @@ export function CustomizedDateRangePicker(
             return;
         }
 
-        if (isSelectingEnd && endDate && !endDate.readOnly) {
+        if (isSelectingEnd) {
+            if (!endDate || endDate.readOnly) {
+                return;
+            }
+
             // End time must not be earlier than Start time.
             if (start && next.getTime() < start.getTime()) {
                 return;
@@ -408,8 +495,7 @@ export function CustomizedDateRangePicker(
             endDate.setValue(undefined);
         }
 
-        setActiveTarget("start");
-        setHoveredDay(undefined);
+        resetSelectionState();
 
         commitChange();
     };
@@ -445,10 +531,28 @@ export function CustomizedDateRangePicker(
 
         const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+        // While a range is being selected, preview from the first day to the
+        // hovered day; otherwise show the saved range.
+        const selecting = rangeMode && anchor !== undefined;
+
+        const pointA = selecting ? anchor : start;
+        const pointB = selecting ? hoveredDay ?? anchor : rangeMode ? end : undefined;
+
+        const [rangeLow, rangeHigh] =
+            pointA && pointB && dayKeyCompare(pointB, pointA) < 0
+                ? [pointB, pointA]
+                : [pointA, pointB];
+
         return (
             <div
-                className="cdp-calendar"
-                onMouseLeave={() => setHoveredDay(undefined)}
+                className={
+                    selecting ? "cdp-calendar cdp-selecting" : "cdp-calendar"
+                }
+                onMouseLeave={() => {
+                    if (!draggingRef.current) {
+                        setHoveredDay(undefined);
+                    }
+                }}
             >
                 <div className="cdp-calendar-header">
                     <button
@@ -520,61 +624,24 @@ export function CustomizedDateRangePicker(
                                 {weekCells.map(day => {
                                     const isCurrentMonth = day.getMonth() === month;
 
-                                    const isStart = Boolean(
-                                        start && sameDay(day, start)
+                                    const isEndpoint = Boolean(
+                                        (rangeLow && sameDay(day, rangeLow)) ||
+                                        (rangeHigh && sameDay(day, rangeHigh))
                                     );
-
-                                    const isEnd = Boolean(
-                                        rangeMode && end && sameDay(day, end)
-                                    );
-
-                                    const previewEnd =
-                                        rangeMode &&
-                                        activeTarget === "end" &&
-                                        start &&
-                                        !end
-                                            ? hoveredDay
-                                            : undefined;
-
-                                    const rangeStart =
-                                        previewEnd &&
-                                        start &&
-                                        dayKeyCompare(previewEnd, start) < 0
-                                            ? previewEnd
-                                            : start;
-
-                                    const rangeEnd =
-                                        previewEnd &&
-                                        start &&
-                                        dayKeyCompare(previewEnd, start) < 0
-                                            ? start
-                                            : previewEnd ?? end;
 
                                     const isBetween = Boolean(
                                         rangeMode &&
-                                        rangeStart &&
-                                        rangeEnd &&
-                                        dayKeyCompare(day, rangeStart) > 0 &&
-                                        dayKeyCompare(day, rangeEnd) < 0
+                                        rangeLow &&
+                                        rangeHigh &&
+                                        dayKeyCompare(day, rangeLow) > 0 &&
+                                        dayKeyCompare(day, rangeHigh) < 0
                                     );
 
                                     const isPreviewEndpoint = Boolean(
-                                        previewEnd && sameDay(day, previewEnd)
+                                        selecting &&
+                                        hoveredDay &&
+                                        sameDay(day, hoveredDay)
                                     );
-
-                                    const outOfBounds =
-                                        Boolean(min && dayKeyCompare(day, min) < 0) ||
-                                        Boolean(max && dayKeyCompare(day, max) > 0);
-
-                                    // Prevent dates that violate the selected range boundaries.
-                                    const violatesRange =
-                                        rangeMode &&
-                                        ((activeTarget === "start" &&
-                                            Boolean(end) &&
-                                            dayKeyCompare(day, end as Date) > 0) ||
-                                            (activeTarget === "end" &&
-                                                Boolean(start) &&
-                                                dayKeyCompare(day, start as Date) < 0));
 
                                     return (
                                         <button
@@ -582,16 +649,12 @@ export function CustomizedDateRangePicker(
                                             key={dateKey(day)}
                                             disabled={
                                                 !isCurrentMonth ||
-                                                outOfBounds ||
-                                                violatesRange ||
-                                                disabled ||
-                                                (rangeMode &&
-                                                    activeTarget === "end" &&
-                                                    Boolean(endDate?.readOnly))
+                                                isOutOfBounds(day) ||
+                                                disabled
                                             }
                                             className={[
                                                 "cdp-day",
-                                                isStart || isEnd ? "cdp-selected" : "",
+                                                isEndpoint ? "cdp-selected" : "",
                                                 isBetween ? "cdp-in-range" : "",
                                                 isPreviewEndpoint
                                                     ? "cdp-range-preview-end"
@@ -602,17 +665,16 @@ export function CustomizedDateRangePicker(
                                             ]
                                                 .filter(Boolean)
                                                 .join(" ")}
-                                            onMouseEnter={() => {
-                                                if (
-                                                    rangeMode &&
-                                                    activeTarget === "end" &&
-                                                    start &&
-                                                    !end
-                                                ) {
-                                                    setHoveredDay(day);
-                                                }
-                                            }}
-                                            onClick={() => selectDay(day)}
+                                            onMouseDown={event =>
+                                                handleDayMouseDown(day, event)
+                                            }
+                                            onMouseEnter={() =>
+                                                handleDayMouseEnter(day)
+                                            }
+                                            onMouseUp={() => handleDayMouseUp(day)}
+                                            onClick={event =>
+                                                handleDayClick(day, event)
+                                            }
                                         >
                                             {day.getDate()}
                                         </button>
@@ -626,15 +688,15 @@ export function CustomizedDateRangePicker(
         );
     };
 
-        const renderTimes = (): ReactElement => {
-        const isEndTarget = rangeMode && activeTarget === "end";
+    const renderTimes = (target: "start" | "end"): ReactElement => {
+        const isEndTarget = rangeMode && target === "end";
 
         const current = isEndTarget
             ? end ?? (pickerType === "Time" ? start : undefined)
             : start;
 
-        const selectedHours = current?.getHours() ?? 0;
-        const selectedMinutes = current?.getMinutes() ?? 0;
+        const selectedHours = current?.getHours();
+        const selectedMinutes = current?.getMinutes();
 
         const times: ReactElement[] = [];
 
@@ -650,6 +712,9 @@ export function CustomizedDateRangePicker(
         const upperBound = applyTimeLimits
             ? maxTimeMinutes ?? 1439
             : 1439;
+
+        const endNeedsDate =
+            isEndTarget && pickerType === "DateTime" && !end;
 
         /*
          * Generate time options from the beginning of every hour.
@@ -705,6 +770,7 @@ export function CustomizedDateRangePicker(
                         type="button"
                         key={totalMinutes}
                         className={
+                            current &&
                             selectedHours === hours &&
                             selectedMinutes === minutes
                                 ? "cdp-time cdp-time-selected"
@@ -713,11 +779,9 @@ export function CustomizedDateRangePicker(
                         disabled={
                             disabled ||
                             (isEndTarget && Boolean(endDate?.readOnly)) ||
-                            (isEndTarget &&
-                                pickerType === "DateTime" &&
-                                !end)
+                            endNeedsDate
                         }
-                        onClick={() => changeTime(hours, minutes)}
+                        onClick={() => changeTime(target, hours, minutes)}
                     >
                         {label}
                     </button>
@@ -726,7 +790,7 @@ export function CustomizedDateRangePicker(
         }
 
         return (
-            <div className="cdp-time-panel">
+            <div className="cdp-time-panel" key={target}>
                 <strong>
                     {rangeMode
                         ? isEndTarget
@@ -736,7 +800,7 @@ export function CustomizedDateRangePicker(
                 </strong>
 
                 <div className="cdp-time-list">
-                    {isEndTarget && pickerType === "DateTime" && !end ? (
+                    {endNeedsDate ? (
                         <span className="cdp-no-times">
                             Select an end date first.
                         </span>
@@ -762,6 +826,8 @@ export function CustomizedDateRangePicker(
 
     const shouldShowPicker = inline || open;
 
+    const showTimes = pickerType === "Time" || pickerType === "DateTime";
+
     return (
         <div
             className={[
@@ -777,7 +843,7 @@ export function CustomizedDateRangePicker(
             {showLabel && (
                 <label className="cdp-label">
                     {labelCaption}
-                    {(required || rangeMode) && (
+                    {showAsterisk && (
                         <span className="cdp-required"> *</span>
                     )}
                 </label>
@@ -853,109 +919,12 @@ export function CustomizedDateRangePicker(
                             : "cdp-popover"
                     }
                 >
-                    {rangeMode && (
-                        <div
-                            className="cdp-range-targets"
-                            role="group"
-                            aria-label="Choose which date to edit"
-                        >
-                            {/* START DATE AND TIME */}
-                            <button
-                                type="button"
-                                className={[
-                                    activeTarget === "start"
-                                        ? "cdp-target-active"
-                                        : "",
-                                    startValidation ? "cdp-target-invalid" : ""
-                                ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                aria-pressed={activeTarget === "start"}
-                                onClick={() => {
-                                    setActiveTarget("start");
-
-                                    if (start) {
-                                        setVisibleMonth(
-                                            new Date(
-                                                start.getFullYear(),
-                                                start.getMonth(),
-                                                1
-                                            )
-                                        );
-                                    }
-                                }}
-                            >
-                                <span className="cdp-target-title">
-                                    {startLabel || "Start date"}
-                                </span>
-
-                                <span className="cdp-target-value">
-                                    {start
-                                        ? formatDate(
-                                              start,
-                                              pickerType,
-                                              timeFormat
-                                          )
-                                        : "Not selected"}
-                                </span>
-                            </button>
-
-                            {/* END DATE AND TIME */}
-                            <button
-                                type="button"
-                                className={[
-                                    activeTarget === "end"
-                                        ? "cdp-target-active"
-                                        : "",
-                                    endValidation ? "cdp-target-invalid" : ""
-                                ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                aria-pressed={activeTarget === "end"}
-                                disabled={
-                                    !endDate ||
-                                    endDate.readOnly ||
-                                    !start
-                                }
-                                onClick={() => {
-                                    setActiveTarget("end");
-
-                                    const targetDate = end ?? start;
-
-                                    if (targetDate) {
-                                        setVisibleMonth(
-                                            new Date(
-                                                targetDate.getFullYear(),
-                                                targetDate.getMonth(),
-                                                1
-                                            )
-                                        );
-                                    }
-                                }}
-                            >
-                                <span className="cdp-target-title">
-                                    {endLabel || "End date"}
-                                </span>
-
-                                <span className="cdp-target-value">
-                                    {end
-                                        ? formatDate(
-                                              end,
-                                              pickerType,
-                                              timeFormat
-                                          )
-                                        : "Not selected"}
-                                </span>
-                            </button>
-                        </div>
-                    )}
-
                     <div className="cdp-picker-content">
                         {pickerType !== "Time" && renderCalendar()}
 
-                        {(pickerType === "Time" ||
-                            pickerType === "DateTime") &&
-                            renderTimes()}
+                        {showTimes && renderTimes("start")}
+
+                        {showTimes && rangeMode && renderTimes("end")}
                     </div>
                 </div>
             )}
