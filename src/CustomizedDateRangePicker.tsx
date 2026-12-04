@@ -23,12 +23,9 @@ type PickerProps = CustomizedDateRangePickerContainerProps & {
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 const sameDay = (a: Date, b: Date): boolean =>
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate();
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-const dateKey = (date: Date): string =>
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const dateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 const dayKeyCompare = (a: Date, b: Date): number => {
     const aTime = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime();
@@ -36,13 +33,8 @@ const dayKeyCompare = (a: Date, b: Date): number => {
     return aTime - bTime;
 };
 
-const formatDate = (
-    date: Date,
-    type: PickerType,
-    format: TimeFormat
-): string => {
-    const dateText =
-        `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+const formatDate = (date: Date, type: PickerType, format: TimeFormat): string => {
+    const dateText = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 
     if (type === "Date") {
         return dateText;
@@ -52,15 +44,11 @@ const formatDate = (
         return String(date.getFullYear());
     }
 
-    const hours = format === "hour12"
-        ? date.getHours() % 12 || 12
-        : date.getHours();
+    const hours = format === "hour12" ? date.getHours() % 12 || 12 : date.getHours();
 
     const timeText =
         `${pad(hours)}:${pad(date.getMinutes())}` +
-        (format === "hour12"
-            ? date.getHours() >= 12 ? " PM" : " AM"
-            : "");
+        (format === "hour12" ? (date.getHours() >= 12 ? " PM" : " AM") : "");
 
     return type === "Time" ? timeText : `${dateText} ${timeText}`;
 };
@@ -68,20 +56,12 @@ const formatDate = (
 const withDate = (original: Date | undefined, selected: Date): Date => {
     const result = original ? new Date(original) : new Date();
 
-    result.setFullYear(
-        selected.getFullYear(),
-        selected.getMonth(),
-        selected.getDate()
-    );
+    result.setFullYear(selected.getFullYear(), selected.getMonth(), selected.getDate());
 
     return result;
 };
 
-const withTime = (
-    original: Date | undefined,
-    hours: number,
-    minutes: number
-): Date => {
+const withTime = (original: Date | undefined, hours: number, minutes: number): Date => {
     const result = original ? new Date(original) : new Date();
     result.setHours(hours, minutes, 0, 0);
     return result;
@@ -104,9 +84,7 @@ const isToday = (date: Date | undefined): boolean => {
     );
 };
 
-export function CustomizedDateRangePicker(
-    props: PickerProps
-): ReactElement {
+export function CustomizedDateRangePicker(props: PickerProps): ReactElement {
     const {
         startDate,
         endDate,
@@ -177,22 +155,23 @@ export function CustomizedDateRangePicker(
     const hasValidationError = Boolean(startValidation || endValidation);
     const rangeConfigurationError = rangeMode && !endDate;
 
-    const disabled =
-        !editable ||
-        startDate.readOnly ||
-        rangeConfigurationError;
+    const disabled = !editable || startDate.readOnly || rangeConfigurationError;
 
     const interval = Math.max(1, Math.min(60, timeInterval || 15));
 
     const initialDate = start ?? new Date();
 
     const [visibleMonth, setVisibleMonth] = useState(
-        () => new Date(
-            initialDate.getFullYear(),
-            initialDate.getMonth(),
-            1
-        )
+        () => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1)
     );
+
+    /*
+     * Calendar view: "days" (normal month grid), "months" (12 months of a
+     * year) or "years" (a block of 12 years). Clicking the header title
+     * moves up a level, so jumping several years back takes a few clicks
+     * instead of clicking the previous-month arrow many times.
+     */
+    const [calendarView, setCalendarView] = useState<"days" | "months" | "years">("days");
 
     const resetSelectionState = (): void => {
         setAnchor(undefined);
@@ -208,10 +187,7 @@ export function CustomizedDateRangePicker(
         }
 
         const handleOutsideClick = (event: MouseEvent): void => {
-            if (
-                rootRef.current &&
-                !rootRef.current.contains(event.target as Node)
-            ) {
+            if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
                 setOpen(false);
                 resetSelectionState();
                 onLeave?.execute();
@@ -251,11 +227,10 @@ export function CustomizedDateRangePicker(
 
         const current = start ?? new Date();
 
-        setVisibleMonth(
-            new Date(current.getFullYear(), current.getMonth(), 1)
-        );
+        setVisibleMonth(new Date(current.getFullYear(), current.getMonth(), 1));
 
         resetSelectionState();
+        setCalendarView("days");
         setOpen(true);
 
         onEnter?.execute();
@@ -268,18 +243,11 @@ export function CustomizedDateRangePicker(
     };
 
     const isOutOfBounds = (day: Date): boolean =>
-        Boolean(min && dayKeyCompare(day, min) < 0) ||
-        Boolean(max && dayKeyCompare(day, max) > 0);
+        Boolean(min && dayKeyCompare(day, min) < 0) || Boolean(max && dayKeyCompare(day, max) > 0);
 
     // Year mode keeps the month/day of the current start value.
     const toSelectable = (day: Date, base: Date | undefined): Date =>
-        pickerType === "Year"
-            ? new Date(
-                  day.getFullYear(),
-                  base?.getMonth() ?? 0,
-                  base?.getDate() ?? 1
-              )
-            : day;
+        pickerType === "Year" ? new Date(day.getFullYear(), base?.getMonth() ?? 0, base?.getDate() ?? 1) : day;
 
     const applyDate = (base: Date | undefined, day: Date): Date => {
         const next = withDate(base, toSelectable(day, base));
@@ -322,8 +290,7 @@ export function CustomizedDateRangePicker(
     };
 
     const completeRange = (first: Date, last: Date): void => {
-        const [from, to] =
-            dayKeyCompare(first, last) <= 0 ? [first, last] : [last, first];
+        const [from, to] = dayKeyCompare(first, last) <= 0 ? [first, last] : [last, first];
 
         const base = anchorStartValueRef.current ?? start;
 
@@ -344,10 +311,7 @@ export function CustomizedDateRangePicker(
         }
     };
 
-    const handleDayMouseDown = (
-        day: Date,
-        event: ReactMouseEvent<HTMLButtonElement>
-    ): void => {
+    const handleDayMouseDown = (day: Date, event: ReactMouseEvent<HTMLButtonElement>): void => {
         if (!rangeMode || event.button !== 0) {
             return;
         }
@@ -392,10 +356,7 @@ export function CustomizedDateRangePicker(
         completeRange(first, day);
     };
 
-    const handleDayClick = (
-        day: Date,
-        event: ReactMouseEvent<HTMLButtonElement>
-    ): void => {
+    const handleDayClick = (day: Date, event: ReactMouseEvent<HTMLButtonElement>): void => {
         if (!rangeMode) {
             selectSingle(day);
             return;
@@ -416,36 +377,21 @@ export function CustomizedDateRangePicker(
 
     /* ---------- Time selection ---------- */
 
-    const changeTime = (
-        target: "start" | "end",
-        hours: number,
-        minutes: number
-    ): void => {
+    const changeTime = (target: "start" | "end", hours: number, minutes: number): void => {
         const isSelectingEnd = rangeMode && target === "end";
 
-        const current = isSelectingEnd
-            ? end ?? (pickerType === "Time" ? start : undefined)
-            : start;
+        const current = isSelectingEnd ? end ?? (pickerType === "Time" ? start : undefined) : start;
 
         const next = withTime(current, hours, minutes);
         const selectedMinutes = hours * 60 + minutes;
 
-        const applyTimeLimits =
-            pickerType === "Time" || isToday(next);
+        const applyTimeLimits = pickerType === "Time" || isToday(next);
 
-        if (
-            applyTimeLimits &&
-            minTimeMinutes !== undefined &&
-            selectedMinutes < minTimeMinutes
-        ) {
+        if (applyTimeLimits && minTimeMinutes !== undefined && selectedMinutes < minTimeMinutes) {
             return;
         }
 
-        if (
-            applyTimeLimits &&
-            maxTimeMinutes !== undefined &&
-            selectedMinutes > maxTimeMinutes
-        ) {
+        if (applyTimeLimits && maxTimeMinutes !== undefined && selectedMinutes > maxTimeMinutes) {
             return;
         }
 
@@ -500,7 +446,130 @@ export function CustomizedDateRangePicker(
         commitChange();
     };
 
+    const renderMonthYearView = (): ReactElement => {
+        const year = visibleMonth.getFullYear();
+        const month = visibleMonth.getMonth();
+        const isMonths = calendarView === "months";
+
+        // Years view shows 12 years: the decade plus one year either side.
+        const decadeStart = Math.floor(year / 10) * 10;
+        const firstYear = decadeStart - 1;
+
+        const minYear = min?.getFullYear();
+        const maxYear = max?.getFullYear();
+
+        const isMonthOutOfBounds = (monthIndex: number): boolean => {
+            const firstDay = new Date(year, monthIndex, 1);
+            const lastDay = new Date(year, monthIndex + 1, 0);
+
+            return Boolean(min && dayKeyCompare(lastDay, min) < 0) || Boolean(max && dayKeyCompare(firstDay, max) > 0);
+        };
+
+        const isYearOutOfBounds = (value: number): boolean =>
+            (minYear !== undefined && value < minYear) || (maxYear !== undefined && value > maxYear);
+
+        const today = new Date();
+
+        const items = isMonths
+            ? Array.from({ length: 12 }, (_, index) => {
+                  const isSelected = Boolean(
+                      (start && start.getFullYear() === year && start.getMonth() === index) ||
+                          (rangeMode && end && end.getFullYear() === year && end.getMonth() === index)
+                  );
+
+                  return {
+                      key: `m-${index}`,
+                      label: new Date(year, index, 1).toLocaleDateString(undefined, { month: "short" }),
+                      selected: isSelected,
+                      current: today.getFullYear() === year && today.getMonth() === index,
+                      muted: false,
+                      disabled: isMonthOutOfBounds(index),
+                      onSelect: () => {
+                          setVisibleMonth(new Date(year, index, 1));
+                          setCalendarView("days");
+                      }
+                  };
+              })
+            : Array.from({ length: 12 }, (_, index) => {
+                  const value = firstYear + index;
+
+                  const isSelected = Boolean(
+                      (start && start.getFullYear() === value) || (rangeMode && end && end.getFullYear() === value)
+                  );
+
+                  return {
+                      key: `y-${value}`,
+                      label: String(value),
+                      selected: isSelected,
+                      current: today.getFullYear() === value,
+                      muted: index === 0 || index === 11,
+                      disabled: isYearOutOfBounds(value),
+                      onSelect: () => {
+                          setVisibleMonth(new Date(value, month, 1));
+                          setCalendarView("months");
+                      }
+                  };
+              });
+
+        const step = (direction: number): void => {
+            setVisibleMonth(new Date(year + direction * (isMonths ? 1 : 10), month, 1));
+        };
+
+        return (
+            <div className="cdp-calendar">
+                <div className="cdp-calendar-header">
+                    <button
+                        type="button"
+                        aria-label={isMonths ? "Previous year" : "Previous years"}
+                        onClick={() => step(-1)}
+                    >
+                        ‹
+                    </button>
+
+                    <button
+                        type="button"
+                        className="cdp-calendar-title"
+                        aria-label={isMonths ? "Choose year" : "Choose month and day"}
+                        onClick={() => setCalendarView(isMonths ? "years" : "days")}
+                    >
+                        {isMonths ? year : `${decadeStart} – ${decadeStart + 9}`}
+                    </button>
+
+                    <button type="button" aria-label={isMonths ? "Next year" : "Next years"} onClick={() => step(1)}>
+                        ›
+                    </button>
+                </div>
+
+                <div className="cdp-period-grid">
+                    {items.map(item => (
+                        <button
+                            type="button"
+                            key={item.key}
+                            disabled={item.disabled || disabled}
+                            className={[
+                                "cdp-period",
+                                item.selected ? "cdp-period-selected" : "",
+                                item.current ? "cdp-period-current" : "",
+                                item.muted ? "cdp-period-muted" : ""
+                            ]
+                                .filter(Boolean)
+                                .join(" ")}
+                            aria-pressed={item.selected}
+                            onClick={item.onSelect}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+    };
+
     const renderCalendar = (): ReactElement => {
+        if (calendarView !== "days") {
+            return renderMonthYearView();
+        }
+
         const year = visibleMonth.getFullYear();
         const month = visibleMonth.getMonth();
 
@@ -520,13 +589,7 @@ export function CustomizedDateRangePicker(
         while (cells.length % 7 !== 0) {
             const lastDay = cells[cells.length - 1];
 
-            cells.push(
-                new Date(
-                    lastDay.getFullYear(),
-                    lastDay.getMonth(),
-                    lastDay.getDate() + 1
-                )
-            );
+            cells.push(new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() + 1));
         }
 
         const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -539,15 +602,11 @@ export function CustomizedDateRangePicker(
         const pointB = selecting ? hoveredDay ?? anchor : rangeMode ? end : undefined;
 
         const [rangeLow, rangeHigh] =
-            pointA && pointB && dayKeyCompare(pointB, pointA) < 0
-                ? [pointB, pointA]
-                : [pointA, pointB];
+            pointA && pointB && dayKeyCompare(pointB, pointA) < 0 ? [pointB, pointA] : [pointA, pointB];
 
         return (
             <div
-                className={
-                    selecting ? "cdp-calendar cdp-selecting" : "cdp-calendar"
-                }
+                className={selecting ? "cdp-calendar cdp-selecting" : "cdp-calendar"}
                 onMouseLeave={() => {
                     if (!draggingRef.current) {
                         setHoveredDay(undefined);
@@ -563,13 +622,14 @@ export function CustomizedDateRangePicker(
                         ‹
                     </button>
 
-                    <strong>
-                        {visibleMonth.toLocaleDateString(
-                            undefined,
-                            { month: "long" }
-                        )}{" "}
-                        {year}
-                    </strong>
+                    <button
+                        type="button"
+                        className="cdp-calendar-title"
+                        aria-label="Choose month and year"
+                        onClick={() => setCalendarView("months")}
+                    >
+                        {visibleMonth.toLocaleDateString(undefined, { month: "long" })} {year}
+                    </button>
 
                     <button
                         type="button"
@@ -583,107 +643,72 @@ export function CustomizedDateRangePicker(
                 <div
                     className="cdp-weekdays"
                     style={{
-                        gridTemplateColumns: showWeekNumbers
-                            ? "28px repeat(7, minmax(30px, 1fr))"
-                            : undefined
+                        gridTemplateColumns: showWeekNumbers ? "28px repeat(7, minmax(30px, 1fr))" : undefined
                     }}
                 >
-                    {showWeekNumbers && (
-                        <span className="cdp-week-number">Wk</span>
-                    )}
+                    {showWeekNumbers && <span className="cdp-week-number">Wk</span>}
 
                     {weekdays.map(day => (
                         <span key={day}>{day}</span>
                     ))}
                 </div>
 
-                {Array.from(
-                    { length: cells.length / 7 },
-                    (_, weekIndex) => {
-                        const weekCells = cells.slice(
-                            weekIndex * 7,
-                            weekIndex * 7 + 7
-                        );
+                {Array.from({ length: cells.length / 7 }, (_, weekIndex) => {
+                    const weekCells = cells.slice(weekIndex * 7, weekIndex * 7 + 7);
 
-                        return (
-                            <div
-                                className="cdp-week"
-                                key={`${year}-${month}-${weekIndex}`}
-                                style={{
-                                    gridTemplateColumns: showWeekNumbers
-                                        ? "28px repeat(7, minmax(30px, 1fr))"
-                                        : undefined
-                                }}
-                            >
-                                {showWeekNumbers && (
-                                    <span className="cdp-week-number">
-                                        {getWeekNumber(weekCells[0])}
-                                    </span>
-                                )}
+                    return (
+                        <div
+                            className="cdp-week"
+                            key={`${year}-${month}-${weekIndex}`}
+                            style={{
+                                gridTemplateColumns: showWeekNumbers ? "28px repeat(7, minmax(30px, 1fr))" : undefined
+                            }}
+                        >
+                            {showWeekNumbers && <span className="cdp-week-number">{getWeekNumber(weekCells[0])}</span>}
 
-                                {weekCells.map(day => {
-                                    const isCurrentMonth = day.getMonth() === month;
+                            {weekCells.map(day => {
+                                const isCurrentMonth = day.getMonth() === month;
 
-                                    const isEndpoint = Boolean(
-                                        (rangeLow && sameDay(day, rangeLow)) ||
-                                        (rangeHigh && sameDay(day, rangeHigh))
-                                    );
+                                const isEndpoint = Boolean(
+                                    (rangeLow && sameDay(day, rangeLow)) || (rangeHigh && sameDay(day, rangeHigh))
+                                );
 
-                                    const isBetween = Boolean(
-                                        rangeMode &&
+                                const isBetween = Boolean(
+                                    rangeMode &&
                                         rangeLow &&
                                         rangeHigh &&
                                         dayKeyCompare(day, rangeLow) > 0 &&
                                         dayKeyCompare(day, rangeHigh) < 0
-                                    );
+                                );
 
-                                    const isPreviewEndpoint = Boolean(
-                                        selecting &&
-                                        hoveredDay &&
-                                        sameDay(day, hoveredDay)
-                                    );
+                                const isPreviewEndpoint = Boolean(selecting && hoveredDay && sameDay(day, hoveredDay));
 
-                                    return (
-                                        <button
-                                            type="button"
-                                            key={dateKey(day)}
-                                            disabled={
-                                                !isCurrentMonth ||
-                                                isOutOfBounds(day) ||
-                                                disabled
-                                            }
-                                            className={[
-                                                "cdp-day",
-                                                isEndpoint ? "cdp-selected" : "",
-                                                isBetween ? "cdp-in-range" : "",
-                                                isPreviewEndpoint
-                                                    ? "cdp-range-preview-end"
-                                                    : "",
-                                                !isCurrentMonth
-                                                    ? "cdp-outside-month"
-                                                    : ""
-                                            ]
-                                                .filter(Boolean)
-                                                .join(" ")}
-                                            onMouseDown={event =>
-                                                handleDayMouseDown(day, event)
-                                            }
-                                            onMouseEnter={() =>
-                                                handleDayMouseEnter(day)
-                                            }
-                                            onMouseUp={() => handleDayMouseUp(day)}
-                                            onClick={event =>
-                                                handleDayClick(day, event)
-                                            }
-                                        >
-                                            {day.getDate()}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        );
-                    }
-                )}
+                                return (
+                                    <button
+                                        type="button"
+                                        key={dateKey(day)}
+                                        disabled={!isCurrentMonth || isOutOfBounds(day) || disabled}
+                                        className={[
+                                            "cdp-day",
+                                            isEndpoint ? "cdp-selected" : "",
+                                            isBetween ? "cdp-in-range" : "",
+                                            isPreviewEndpoint ? "cdp-range-preview-end" : "",
+                                            !isCurrentMonth ? "cdp-outside-month" : ""
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" ")}
+                                        onMouseDown={event => handleDayMouseDown(day, event)}
+                                        onMouseEnter={() => handleDayMouseEnter(day)}
+                                        onMouseUp={() => handleDayMouseUp(day)}
+                                        onClick={event => handleDayClick(day, event)}
+                                    >
+                                        {day.getDate()}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    );
+                })}
             </div>
         );
     };
@@ -691,9 +716,7 @@ export function CustomizedDateRangePicker(
     const renderTimes = (target: "start" | "end"): ReactElement => {
         const isEndTarget = rangeMode && target === "end";
 
-        const current = isEndTarget
-            ? end ?? (pickerType === "Time" ? start : undefined)
-            : start;
+        const current = isEndTarget ? end ?? (pickerType === "Time" ? start : undefined) : start;
 
         const selectedHours = current?.getHours();
         const selectedMinutes = current?.getMinutes();
@@ -702,19 +725,13 @@ export function CustomizedDateRangePicker(
 
         const effectiveDate = current ?? new Date();
 
-        const applyTimeLimits =
-            pickerType === "Time" || isToday(effectiveDate);
+        const applyTimeLimits = pickerType === "Time" || isToday(effectiveDate);
 
-        const lowerBound = applyTimeLimits
-            ? minTimeMinutes ?? 0
-            : 0;
+        const lowerBound = applyTimeLimits ? minTimeMinutes ?? 0 : 0;
 
-        const upperBound = applyTimeLimits
-            ? maxTimeMinutes ?? 1439
-            : 1439;
+        const upperBound = applyTimeLimits ? maxTimeMinutes ?? 1439 : 1439;
 
-        const endNeedsDate =
-            isEndTarget && pickerType === "DateTime" && !end;
+        const endNeedsDate = isEndTarget && pickerType === "DateTime" && !end;
 
         /*
          * Generate time options from the beginning of every hour.
@@ -730,10 +747,7 @@ export function CustomizedDateRangePicker(
             for (let minutes = 0; minutes < 60; minutes += interval) {
                 const totalMinutes = hours * 60 + minutes;
 
-                if (
-                    totalMinutes < lowerBound ||
-                    totalMinutes > upperBound
-                ) {
+                if (totalMinutes < lowerBound || totalMinutes > upperBound) {
                     continue;
                 }
 
@@ -760,9 +774,7 @@ export function CustomizedDateRangePicker(
 
                 const label =
                     timeFormat === "hour12"
-                        ? `${hours % 12 || 12}:${pad(minutes)} ${
-                              hours >= 12 ? "PM" : "AM"
-                          }`
+                        ? `${hours % 12 || 12}:${pad(minutes)} ${hours >= 12 ? "PM" : "AM"}`
                         : `${pad(hours)}:${pad(minutes)}`;
 
                 times.push(
@@ -770,17 +782,11 @@ export function CustomizedDateRangePicker(
                         type="button"
                         key={totalMinutes}
                         className={
-                            current &&
-                            selectedHours === hours &&
-                            selectedMinutes === minutes
+                            current && selectedHours === hours && selectedMinutes === minutes
                                 ? "cdp-time cdp-time-selected"
                                 : "cdp-time"
                         }
-                        disabled={
-                            disabled ||
-                            (isEndTarget && Boolean(endDate?.readOnly)) ||
-                            endNeedsDate
-                        }
+                        disabled={disabled || (isEndTarget && Boolean(endDate?.readOnly)) || endNeedsDate}
                         onClick={() => changeTime(target, hours, minutes)}
                     >
                         {label}
@@ -791,25 +797,15 @@ export function CustomizedDateRangePicker(
 
         return (
             <div className="cdp-time-panel" key={target}>
-                <strong>
-                    {rangeMode
-                        ? isEndTarget
-                            ? "End time"
-                            : "Start time"
-                        : "Time"}
-                </strong>
+                <strong>{rangeMode ? (isEndTarget ? "End time" : "Start time") : "Time"}</strong>
 
                 <div className="cdp-time-list">
                     {endNeedsDate ? (
-                        <span className="cdp-no-times">
-                            Select an end date first.
-                        </span>
+                        <span className="cdp-no-times">Select an end date first.</span>
                     ) : times.length > 0 ? (
                         times
                     ) : (
-                        <span className="cdp-no-times">
-                            No selectable times in this range.
-                        </span>
+                        <span className="cdp-no-times">No selectable times in this range.</span>
                     )}
                 </div>
             </div>
@@ -821,8 +817,8 @@ export function CustomizedDateRangePicker(
               end ? ` – ${formatDate(end, pickerType, timeFormat)}` : ""
           }`
         : start
-          ? formatDate(start, pickerType, timeFormat)
-          : "";
+        ? formatDate(start, pickerType, timeFormat)
+        : "";
 
     const shouldShowPicker = inline || open;
 
@@ -830,22 +826,14 @@ export function CustomizedDateRangePicker(
 
     return (
         <div
-            className={[
-                "cdp-root",
-                props.class,
-                hasValidationError ? "has-error" : ""
-            ]
-                .filter(Boolean)
-                .join(" ")}
+            className={["cdp-root", props.class, hasValidationError ? "has-error" : ""].filter(Boolean).join(" ")}
             style={props.style}
             ref={rootRef}
         >
             {showLabel && (
                 <label className="cdp-label">
                     {labelCaption}
-                    {showAsterisk && (
-                        <span className="cdp-required"> *</span>
-                    )}
+                    {showAsterisk && <span className="cdp-required"> *</span>}
                 </label>
             )}
 
@@ -859,21 +847,13 @@ export function CustomizedDateRangePicker(
                 <div className="cdp-input-row">
                     <button
                         type="button"
-                        className={`cdp-input${
-                            hasValidationError ? " cdp-input-invalid" : ""
-                        }`}
+                        className={`cdp-input${hasValidationError ? " cdp-input-invalid" : ""}`}
                         disabled={disabled}
                         onClick={showPicker}
                         aria-expanded={open}
                         aria-invalid={hasValidationError}
                     >
-                        <span
-                            className={
-                                displayValue ? "" : "cdp-placeholder"
-                            }
-                        >
-                            {displayValue || placeholder}
-                        </span>
+                        <span className={displayValue ? "" : "cdp-placeholder"}>{displayValue || placeholder}</span>
 
                         <span aria-hidden="true">▦</span>
                     </button>
@@ -894,31 +874,19 @@ export function CustomizedDateRangePicker(
 
             {/* Mendix validation feedback (default Mendix/Atlas markup) */}
             {startValidation && (
-                <div
-                    className="alert alert-danger mx-validation-message cdp-validation-message"
-                    role="alert"
-                >
+                <div className="alert alert-danger mx-validation-message cdp-validation-message" role="alert">
                     {startValidation}
                 </div>
             )}
 
             {endValidation && endValidation !== startValidation && (
-                <div
-                    className="alert alert-danger mx-validation-message cdp-validation-message"
-                    role="alert"
-                >
+                <div className="alert alert-danger mx-validation-message cdp-validation-message" role="alert">
                     {endValidation}
                 </div>
             )}
 
             {shouldShowPicker && !rangeConfigurationError && (
-                <div
-                    className={
-                        inline
-                            ? "cdp-popover cdp-inline"
-                            : "cdp-popover"
-                    }
-                >
+                <div className={inline ? "cdp-popover cdp-inline" : "cdp-popover"}>
                     <div className="cdp-picker-content">
                         {pickerType !== "Time" && renderCalendar()}
 
@@ -933,11 +901,7 @@ export function CustomizedDateRangePicker(
 }
 
 function getWeekNumber(date: Date): number {
-    const target = new Date(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate()
-    );
+    const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
     const dayNumber = (target.getDay() + 6) % 7;
 
@@ -949,11 +913,5 @@ function getWeekNumber(date: Date): number {
 
     firstThursday.setDate(firstThursday.getDate() - firstDay + 3);
 
-    return (
-        1 +
-        Math.round(
-            (target.getTime() - firstThursday.getTime()) /
-                (7 * 24 * 60 * 60 * 1000)
-        )
-    );
+    return 1 + Math.round((target.getTime() - firstThursday.getTime()) / (7 * 24 * 60 * 60 * 1000));
 }

@@ -2,6 +2,20 @@
 
 All notable changes to the Customized Date Range Picker widget are documented in this file.
 
+## [1.3.0] - 2026-12-04
+
+### Added
+- **Quick month and year navigation.** Click the month title (for example "December 2026") above the calendar to switch views:
+  - **Months view:** 12 months of the year. The arrows move one year; click the year title to go up again.
+  - **Years view:** a block of 12 years (for example 2020 – 2029, plus the year before and after). The arrows move ten years.
+  - Click a year to see its months, then click a month to return to the day calendar.
+  - Jumping 5 years back now takes about four clicks instead of 60 clicks on the previous-month arrow.
+- In the months and years views, the current month/year is outlined, the selected start/end month/year is highlighted, and months/years outside **Minimum date / Maximum date** are greyed out.
+- The popup always opens on the day calendar.
+
+### Changed
+- None of the existing behaviour changed: the ‹ › arrows on the day calendar still move one month, and range selection by dragging or clicking works as before.
+
 ## [1.2.1] - 2026-11-30
 
 ### Changed

@@ -150,6 +150,67 @@
     cursor: pointer;
 }
 
+.cdp-calendar-header .cdp-calendar-title {
+    flex: 1;
+    width: auto;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.cdp-calendar-header .cdp-calendar-title:hover {
+    border-color: #e0e5ef;
+    background: #f2f5ff;
+}
+
+/* Month and year views */
+
+.cdp-period-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding-top: 4px;
+}
+
+.cdp-period {
+    height: 48px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #263650;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cdp-period:hover:not(:disabled) {
+    background: #edf1ff;
+}
+
+.cdp-period:disabled {
+    color: #aeb8ca;
+    cursor: not-allowed;
+}
+
+.cdp-period.cdp-period-muted {
+    color: #8994a8;
+}
+
+.cdp-period.cdp-period-current {
+    border-color: #aebdf8;
+}
+
+.cdp-period.cdp-period-selected {
+    border-color: #304ffe;
+    background: #304ffe;
+    color: #fff;
+    font-weight: 700;
+}
+
 .cdp-weekdays,
 .cdp-week {
     display: grid;
